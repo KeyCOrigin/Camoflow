@@ -1,0 +1,47 @@
+{
+  "rule": "exclude all 7 exact train/test image duplicates",
+  "ids": [
+    {
+      "test_id": "COD10K-CAM-1-Aquatic-3-Crab-32",
+      "train_ids": [
+        "COD10K-CAM-1-Aquatic-3-Crab-32"
+      ]
+    },
+    {
+      "test_id": "COD10K-CAM-2-Terrestrial-23-Cat-1506",
+      "train_ids": [
+        "COD10K-CAM-2-Terrestrial-23-Cat-1506"
+      ]
+    },
+    {
+      "test_id": "COD10K-CAM-2-Terrestrial-28-Deer-1762",
+      "train_ids": [
+        "COD10K-CAM-2-Terrestrial-28-Deer-1796"
+      ]
+    },
+    {
+      "test_id": "COD10K-CAM-2-Terrestrial-31-Gecko-1892",
+      "train_ids": [
+        "COD10K-CAM-2-Terrestrial-26-Chameleon-1694"
+      ]
+    },
+    {
+      "test_id": "COD10K-CAM-2-Terrestrial-31-Gecko-1895",
+      "train_ids": [
+        "COD10K-CAM-2-Terrestrial-31-Gecko-1928"
+      ]
+    },
+    {
+      "test_id": "COD10K-CAM-2-Terrestrial-32-Giraffe-1932",
+      "train_ids": [
+        "COD10K-CAM-2-Terrestrial-32-Giraffe-1930"
+      ]
+    },
+    {
+      "test_id": "COD10K-CAM-3-Flying-65-Owl-4633",
+      "train_ids": [
+        "COD10K-CAM-3-Flying-53-Bird-3205"
+      ]
+    }
+  ]
+}

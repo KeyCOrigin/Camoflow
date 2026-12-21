@@ -1,0 +1,13 @@
+{
+  "detector": "BGNet",
+  "input_size": 416,
+  "feature_module": "reduce1",
+  "feature_shape": [64, 104, 104],
+  "feature_adapter": null,
+  "flow_time": 0.0,
+  "controlled_alpha": 0.9,
+  "diffusion_steps": 0,
+  "flow_nfe": 1,
+  "checkpoint_epoch": 10,
+  "checkpoint_training_group": "bgnet_camoflow"
+}

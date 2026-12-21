@@ -1,0 +1,101 @@
+{
+  "release_version": "local-pre-release-v1",
+  "camo_flow_checkpoints": [
+    {
+      "detector": "ZoomNeXt-B2",
+      "archive": "ZoomNeXt-B2-CamoFlow.zip",
+      "archive_size_bytes": 143238,
+      "archive_sha256": "67809955c4065e5e611861fec78a0e1e488a76945f414921be90b4ab2493a7fc",
+      "checkpoint_member": "checkpoint_epoch10.pth",
+      "checkpoint_size_bytes": 158341,
+      "checkpoint_sha256": "a4227668307407c665661416cf3bd1cddc7fc0eddef23f743359acfee4cef5a9",
+      "experiment": "Exp13B B0 Linear Flow + Dice, epoch 10",
+      "training_group": "B0_linear_full",
+      "epoch": 10,
+      "initial_trainable_state_sha256": "82e62fc08e86b9fe1708dd2fcf37f41d228bc3cc6c310b87b0b1746790afc10a",
+      "config": "configs/zoomnext_b2.json",
+      "base_detector_checkpoint_included": false,
+      "base_detector_checkpoint_sha256": "5a83a4aa8ec177cbd734b37173e484dda30dba9f35e3577b3789df92244f9be2",
+      "base_detector_weight_source": "ZoomNeXt official release weights: https://github.com/lartpang/ZoomNeXt (see upstream README weight link).",
+      "archive_valid": true
+    },
+    {
+      "detector": "ZoomNeXt-B4",
+      "archive": "ZoomNeXt-B4-CamoFlow.zip",
+      "archive_size_bytes": 143229,
+      "archive_sha256": "775eef767e9e224a8f90185493616df3a84040b06be4efb917975316b0e4293d",
+      "checkpoint_member": "checkpoint_epoch10.pth",
+      "checkpoint_size_bytes": 158509,
+      "checkpoint_sha256": "7a34fc26fae2295c192f41f675c9ddc73ab0e91862cf89c44eae5e8672f5388c",
+      "experiment": "Exp14 ZoomNeXt-B4 CamoFlow, epoch 10",
+      "training_group": "zoomnext_b4_camoflow",
+      "epoch": 10,
+      "initial_trainable_state_sha256": "82e62fc08e86b9fe1708dd2fcf37f41d228bc3cc6c310b87b0b1746790afc10a",
+      "config": "configs/zoomnext_b4.json",
+      "base_detector_checkpoint_included": false,
+      "base_detector_checkpoint_sha256": "1dcf787b8d0837512b28027e6793a767359132c105977802ccb2eb98b19d2e8b",
+      "base_detector_weight_source": "User-provided local ZoomNeXt-PVTv2-B4 detector checkpoint. The exact checkpoint provenance was not recorded in the experiment metadata.",
+      "archive_valid": true
+    },
+    {
+      "detector": "BGNet",
+      "archive": "BGNet-CamoFlow.zip",
+      "archive_size_bytes": 143122,
+      "archive_sha256": "87c10e20c525f3d289ce306196ebe059fabfda28e08cebe3037ea25dce3e2335",
+      "checkpoint_member": "checkpoint_epoch10.pth",
+      "checkpoint_size_bytes": 158277,
+      "checkpoint_sha256": "641442ee12ac20d5e1fed8ff99d4ce9b309129c50ea9560046344841fe73f359",
+      "experiment": "Exp14 BGNet CamoFlow, epoch 10",
+      "training_group": "bgnet_camoflow",
+      "epoch": 10,
+      "initial_trainable_state_sha256": "82e62fc08e86b9fe1708dd2fcf37f41d228bc3cc6c310b87b0b1746790afc10a",
+      "config": "configs/bgnet.json",
+      "base_detector_checkpoint_included": false,
+      "base_detector_checkpoint_sha256": "1cc560cef94ae7f98ff6b31e4a9c4051e5ae8b9f8c1a08729d88fb48f16fa48e",
+      "base_detector_weight_source": "Official BGNet COD model links are listed in the upstream README: https://github.com/thograce/BGNet (see repository README).",
+      "archive_valid": true
+    },
+    {
+      "detector": "SINet-V2",
+      "archive": "SINet-V2-CamoFlow.zip",
+      "archive_size_bytes": 151430,
+      "archive_sha256": "55b96ddbb62023d3d68f2c55cb2220a229df06334d9335de428580a5334cc7ae",
+      "checkpoint_member": "checkpoint_epoch10.pth",
+      "checkpoint_size_bytes": 167543,
+      "checkpoint_sha256": "05890fcd324788d40d5fef7992dfd04921dc4ff84424134b9f756508c4052aca",
+      "experiment": "Exp14 SINet-V2 CamoFlow, epoch 10",
+      "training_group": "sinet_v2_camoflow",
+      "epoch": 10,
+      "initial_trainable_state_sha256": "5719d3e9f053a51d3700130790fc12918b540ac0a19a6cb791db35aebe631760",
+      "config": "configs/sinet_v2.json",
+      "base_detector_checkpoint_included": false,
+      "base_detector_checkpoint_sha256": "460188b602f2b88951918006255a70df829a55512386d8ae74f84423881ddbbb",
+      "base_detector_weight_source": "Official SINet-V2 COD checkpoint link recorded by the experiment audit: https://drive.google.com/file/d/1D3RKQ8Nzd0ArV_c47StVKEuaoYTwnclR/view",
+      "archive_valid": true
+    },
+    {
+      "detector": "CamoDiffusion",
+      "archive": "CamoDiffusion-CamoFlow.zip",
+      "archive_size_bytes": 151337,
+      "archive_sha256": "83d5c026c06f4f09a0f51161ea10f9e7a6c9e097d406d767c9c6250f694bd483",
+      "checkpoint_member": "checkpoint_epoch10.pth",
+      "checkpoint_size_bytes": 167757,
+      "checkpoint_sha256": "41f54e1411042b2358044e4fb34b214749873a353905ffd53cd52647f0e690e1",
+      "experiment": "Exp15 CamoDiffusion CamoFlow, epoch 10",
+      "training_group": "camodiffusion_camoflow",
+      "epoch": 10,
+      "initial_trainable_state_sha256": "ac13fac69347ea7581e90d7e4eb91c5d4e3840f49ec76768400961748488dcd6",
+      "config": "configs/camodiffusion.json",
+      "base_detector_checkpoint_included": false,
+      "base_detector_checkpoint_sha256": "862c73d3f6ff33ca46c4d18d1d5c3b9759b03ea0e0f96499bb83f3ed795fe366",
+      "base_detector_weight_source": "User-provided CamoDiffusion model-best.zip; upstream project: https://github.com/Rapisurazurite/CamoDiffusion. The local checkpoint download URL was not recorded.",
+      "archive_valid": true
+    }
+  ],
+  "not_available": [
+    {
+      "detector": "FPNet",
+      "reason": "No valid FPNet CamoFlow-trained checkpoint exists; the uploaded base COD checkpoint failed loading validation."
+    }
+  ]
+}

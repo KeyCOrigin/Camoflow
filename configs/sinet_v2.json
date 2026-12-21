@@ -1,0 +1,13 @@
+{
+  "detector": "SINet-V2",
+  "input_size": 352,
+  "feature_module": "RS3.medium_gra output element 0",
+  "feature_shape": [32, 44, 44],
+  "feature_adapter": "1x1 Conv 32->64 then bilinear resize to 88x88",
+  "flow_time": 0.0,
+  "controlled_alpha": 0.9,
+  "diffusion_steps": 0,
+  "flow_nfe": 1,
+  "checkpoint_epoch": 10,
+  "checkpoint_training_group": "sinet_v2_camoflow"
+}
