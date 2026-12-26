@@ -1,0 +1,17 @@
+# Install a matching CUDA build of PyTorch and TorchVision first.
+torch==2.8.0
+torchvision==0.23.0
+numpy==1.26.4
+Pillow>=10
+opencv-python-headless==4.10.0.84
+scipy==1.13.1
+scikit-image==0.24.0
+scikit-learn==1.5.2
+pysodmetrics==1.7.1
+timm==1.0.30
+einops>=0.7
+kornia>=0.7
+huggingface-hub>=0.26
+tqdm>=4.66
+PyYAML>=6
+safetensors>=0.4

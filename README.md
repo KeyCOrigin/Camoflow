@@ -1,112 +1,104 @@
 # CamoFlow
 
-CamoFlow is a lightweight, single-step mask-refinement head for frozen camouflaged-object detectors. The released heads were trained and evaluated with ZoomNeXt-PVTv2-B2, ZoomNeXt-PVTv2-B4, BGNet, SINet-V2, and CamoDiffusion. FPNet is not included because its available COD checkpoint could not be loaded and no FPNet refiner was trained.
+CamoFlow refines the prediction of a frozen camouflaged object detector with one velocity-head evaluation. At inference the head receives the frozen decoder feature, the initial probability map, and time zero. The Controlled result blends the clipped full update with the initial probability using α = 0.9.
 
-For non-diffusion detectors, CamoFlow makes one velocity-head call at transport time t=0. CamoDiffusion retains its original ten denoising calls and adds one CamoFlow call after its official time-ensemble prediction.
+| Detector ID | Detector input | Decoder feature | Main checkpoint |
+|---|---|---|---|
+| `zoomnext_b2` | 384², scales 0.5/1/1.5 | `hmu_2`, 64 channels | `camoflow.pth` |
+| `zoomnext_b4` | 384², scales 0.5/1/1.5 | `hmu_2`, 64 channels | `camoflow.pth` |
+| `sinet_v2` | 352² | `RS3.medium_gra[0]`, 32 channels | `camoflow.pth` |
+| `bgnet` | 416² | `reduce1`, 64 channels | `camoflow.pth` |
+| `birefnet_v2_cod` | 1024² | `decoder.decoder_blocks[3]`, 96 channels | `camoflow_seed2026.pth` |
 
-## Repository layout
+## Quick start
 
-- camoflow/ contains the FlowHead, feature adapters, update functions, and frozen detector adapters.
-- models/ contains the upstream model code needed by those adapters. Each upstream license and notice is kept with its source where available.
-- configs/ contains detector interfaces, the fixed training/development manifests, and a COD10K overlap audit.
-- scripts/cache_features.py extracts the frozen detector feature cache.
-- scripts/train_refiner.py trains Dice-only, Direct, or Linear CamoFlow refiners.
-- scripts/infer.py runs frozen and refined single-image predictions.
-- evaluation/score.py computes the per-image COD metrics.
-- weights/ contains the weight manifest and archive checksums. The five local ZIP archives are in weights/archives/.
+For one image, install the [environment](#environment), download the two ZoomNeXt-B2 weight files described below, then run [inference](#single-image-inference). No training data or additional detector repositories are needed for this example.
+
+The head predicts a velocity from decoder features and the frozen probability map at time zero. Each output has the detector's spatial resolution.
+
+| Output | Computation |
+|---|---|
+| `frozen` | Initial probability p |
+| `full` | Clip p + velocity to [0, 1] |
+| `controlled` | 0.1 × frozen + 0.9 × full |
 
 ## Environment
 
-The reference validation used Python 3.9, PyTorch 2.8.0, CUDA 12.1, and an NVIDIA RTX 3090. Install a PyTorch and torchvision pair matching your CUDA driver first. Then install the remaining requirements:
+Use Python 3.10 or 3.11 and a CUDA GPU. The following installs the PyTorch 2.8 pair. Choose the CUDA build supported by your system.
 
-~~~bash
-python -m pip install -r requirements.txt
-~~~
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cu126
+pip install -r requirements.txt
+```
 
-The ZoomNeXt and CamoDiffusion imports use timm APIs validated with timm 0.6.13. If the installed torchvision package does not register the optional NMS operator, the detector module declares its schema before importing upstream model code.
+The ZoomNeXt implementation used by the experiments is included with its MIT license. Only for other detectors, obtain the corresponding models' source trees at the recorded commits.
 
-## Detector weights
+```bash
+git clone https://github.com/GewelsJI/SINet-V2 third_party/SINet-V2
+git -C third_party/SINet-V2 checkout 5b9844c94d10a03b815c7c7039c194166a9a8ba3
+git clone https://github.com/thograce/BGNet third_party/BGNet
+git -C third_party/BGNet checkout 54e412f5d111075d1d7f59ad8cb01846c38f68f1
+git clone https://github.com/ZhengPeng7/BiRefNet-V2 third_party/BiRefNet-V2
+git -C third_party/BiRefNet-V2 checkout fe4a684e7fbc2b2740115b5139728d1e6d1364d2
+```
 
-CamoFlow ZIP files contain only the trained refiner state, its detector configuration, and a loading note. Frozen detector weights and datasets are intentionally excluded. Download base detector weights from their upstream distribution and check their terms before use.
+Use `--repo` to point to an existing checkout. Download the frozen detector weights following the upstream links and filenames in the [weights guide](weights/README.md). The loader checks the file's SHA-256 and loads the detector and refiner weights strictly. For ZoomNeXt-B2, put the upstream `pvtv2-b2-zoomnext.pth` and `ZoomNeXt-B2-CamoFlow.zip` from [Releases](https://github.com/KeyCOrigin/Camoflow/releases) in `weights/`.
 
-The archive names, experiment provenance, SHA256 hashes, adapter requirements, and upstream base-weight sources are recorded in weights/weights_manifest.json. FPNet is marked unavailable there. The exact provenance of the user-supplied B4 base detector checkpoint was not recorded in the experiment metadata.
+```bash
+python scripts/verify_weights.py --detector zoomnext_b2
+unzip weights/ZoomNeXt-B2-CamoFlow.zip -d weights
+```
 
-## Cache and training
+## Single-image inference
 
-The cache builder expects the fixed 3,232/808 manifests under configs/. Their image paths are relative to a local historical project data root. Provide the corresponding dataset root and the upstream detector checkpoint:
+```bash
+python -m camoflow infer --detector zoomnext_b2 \
+  --detector-weights weights/pvtv2-b2-zoomnext.pth \
+  --head weights/zoomnext_b2/camoflow.pth \
+  --image path/to/image.jpg --output outputs/example.npz
+```
 
-~~~bash
-python scripts/cache_features.py \
-  --detector zoomnext_b2 \
-  --data-root /path/to/camoflow-project \
-  --base-checkpoint /path/to/zoomnext-b2-cod.pth \
-  --output cache/zoomnext_b2.pt
-~~~
+The archive contains `frozen`, `full`, and `controlled` continuous probability maps on the detector grid. Use the detector ID and matching checkpoint filenames for other models.
 
-For BGNet and CamoDiffusion, the bundled model source is used automatically. SINet-V2 also uses its bundled source. The training data and model weights are not included.
+## Official test evaluation
 
-The feature-channels and adapter settings follow the released detector interfaces:
+Download the COD train/test datasets from the upstream [ZoomNeXt dataset instructions](https://github.com/lartpang/ZoomNeXt#datasets). The bundled CSV manifests list exact image/mask paths relative to `--data-root`. Place or symlink the dataset directories to the listed layout. Training and development use the fixed 3,232/808 split. Official testing excludes seven exact COD10K train/test overlaps, leaving 2,019 COD10K, 250 CAMO, 76 CHAMELEON, and 4,121 NC4K images.
 
-| Detector | Channels | Adapter |
-| --- | ---: | --- |
-| ZoomNeXt-PVTv2-B2 | 64 | none |
-| ZoomNeXt-PVTv2-B4 | 64 | none |
-| BGNet | 64 | none |
-| SINet-V2 | 32 | resize_conv1x1 |
-| CamoDiffusion | 32 | conv1x1 |
+```bash
+python -m camoflow evaluate --detector zoomnext_b2 \
+  --detector-weights weights/pvtv2-b2-zoomnext.pth \
+  --head weights/zoomnext_b2/camoflow.pth \
+  --head weights/zoomnext_b2/direct.pth \
+  --head weights/zoomnext_b2/dice.pth \
+  --data-root . --output outputs/zoomnext_b2 --batch-size 4
+```
 
-Train the CamoFlow objective for ten epochs:
+Evaluation writes per-image scores and equally weighted dataset means. Exp14 evaluation stores predictions as FP16 before scoring. It resizes each prediction to the GT size, applies per-image min-max normalization and uint8 conversion, then uses PySODMetrics 1.7.1 and the auxiliary metrics. The scoring resize uses the original Pillow/SciPy OpenCV compatibility implementation. The BiRefNet detector uses 1024² native OpenCV preprocessing and BF16 autocast, with FP16 probability and feature rounding before the refiner. Use batch size 1 for BiRefNet when reproducing detector cache extraction.
 
-~~~bash
-python scripts/train_refiner.py \
-  --cache cache/zoomnext_b2.pt \
-  --method camoflow \
-  --feature-channels 64 \
-  --adapter-mode none \
-  --checkpoint-dir checkpoints/zoomnext_b2
-~~~
+## Recreate training caches and train
 
-Use --method dice for Dice-only or --method direct for direct residual MSE plus Dice. The training defaults are batch size 16 and ten epochs. The --resume flag resumes an interrupted run from its latest state. The FlowHead receives the same one-step state and time convention used at inference.
+```bash
+python -m camoflow cache --detector zoomnext_b2 \
+  --detector-weights weights/pvtv2-b2-zoomnext.pth --data-root . --batch-size 4
+python -m training.train_zoomnext_b2 --group camoflow
 
-## Inference
+python -m camoflow cache --detector sinet_v2 \
+  --detector-weights weights/SINet_V2_Net_epoch_best.pth --data-root .
+python -m training.train_standard --detector sinet_v2 --method camoflow
 
-The single-image command saves raw FP32 .npy probability maps for Frozen, Full, and Controlled predictions:
+python -m camoflow cache --detector birefnet_v2_cod \
+  --detector-weights weights/BiRefNet-V2-COD-epoch_12.pth --data-root .
+python -m training.train_birefnet --method camoflow --seed 2026
+```
 
-~~~bash
-python scripts/infer.py \
-  --detector zoomnext_b2 \
-  --image /path/to/image.jpg \
-  --base-checkpoint /path/to/zoomnext-b2-cod.pth \
-  --camoflow-checkpoint weights/archives/ZoomNeXt-B2-CamoFlow.zip \
-  --output-dir outputs/example
-~~~
+For ZoomNeXt-B4 use `training.train_standard` and generate its cache with `--batch-size 1`. For BGNet use the same trainer and the BGNet cache. The standard trainer also supports `--method direct` and `--method dice`. BiRefNet supports `direct` and `camoflow` for seeds 42, 123 and 2026. Cache creation for the four-shard detectors can run one shard at a time using `--shard 0` through `--shard 3`. The full BiRefNet cache requires about 60 GiB of disk space. Train outputs go under `outputs/`.
 
-The inference loader accepts the ZIP directly or an extracted checkpoint_epoch10.pth member. The fixed Controlled rule is P0 + 0.9 * (clamp(P0 + V, 0, 1) - P0). CamoDiffusion uses a stable image-specific sampling seed in manifest mode and runs its original ten-step sampler before one FlowHead call.
+The primary recipe uses 10 epochs, batch size 16, AdamW at 3e-4, weight decay 1e-4, one epoch of linear warmup followed by cosine decay, gradient norm clipping at 1, and MSE velocity loss plus 0.1 times the initial-state Dice loss. The linear path samples time zero with probability 0.3 and uses uniform times for the remaining samples.
 
-For manifest inference, provide a CSV with dataset, id, and image_relpath columns. Use --manifest, --data-root, and the same checkpoint arguments.
+Use only locally generated, trusted training caches. The legacy commands `training.train_b2 --group B0_linear_full` and `training.train_exp14` remain available. Output directories and checkpoint keys retain their original names for compatibility.
 
-## Evaluation
+## Reproducibility and attribution
 
-The evaluator expects a prediction directory and a ground-truth directory with matching filename stems:
-
-~~~bash
-python evaluation/score.py \
-  --pred-dir outputs/example/CHAMELEON/controlled \
-  --gt-dir /path/to/CHAMELEON/GT \
-  --output outputs/example/controlled_metrics.csv
-~~~
-
-Predictions are resized to each original GT size and normalized per image before conversion to uint8, following the fixed COD scoring protocol. Reported metrics are S-measure, Weighted F-measure, Mean E-measure, MAE, Pixel AP, IoU@0.5, Boundary F1, Thin Recall, and Near-BG FP rate.
-
-## Reproducibility and limitations
-
-- The checkpoint selected for each published refiner is epoch 10. Training split manifests are the historical fixed 3,232/808 split.
-- B2 uses the Exp13B B0_linear_full Flow Matching checkpoint. B4, BGNet, and SINet-V2 use their Exp14 *_camoflow checkpoints. CamoDiffusion uses the Exp15 camodiffusion_camoflow checkpoint.
-- Refinement runs use one FlowHead evaluation. CamoDiffusion itself still uses ten denoising evaluations.
-- Upstream source license and redistribution conditions are not uniform. See docs/third_party_and_release_notes.md before public redistribution. CamoDiffusion's upstream checkout did not include a project-level license.
-- The current evaluation command is per-image. Dataset aggregation and paired bootstrap should be performed with the same sample IDs and the project-specific analysis workflow.
-
-## Citation
-
-Please cite the upstream detector papers and the CamoFlow work when using the corresponding code or weights. Upstream detector references and links are retained in models/*/README.md where available.
-
+See the [verification results and limitations](REPRODUCIBILITY.md), [third-party acknowledgements](THIRD_PARTY.md) and [rights notice](NOTICE.md).
