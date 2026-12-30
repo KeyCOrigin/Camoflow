@@ -1,5 +1,7 @@
 # CamoFlow
 
+English · [简体中文](README.zh-CN.md)
+
 CamoFlow refines the prediction of a frozen camouflaged object detector with one velocity-head evaluation. At inference the head receives the frozen decoder feature, the initial probability map, and time zero. The Controlled result blends the clipped full update with the initial probability using α = 0.9.
 
 | Detector ID | Detector input | Decoder feature | Main checkpoint |
@@ -12,7 +14,7 @@ CamoFlow refines the prediction of a frozen camouflaged object detector with one
 
 ## Quick start
 
-For one image, install the [environment](#environment), download the two ZoomNeXt-B2 weight files described below, then run [inference](#single-image-inference). No training data or additional detector repositories are needed for this example.
+For one image, install the [environment](#environment), download the frozen ZoomNeXt-B2 weights and extract the bundled refiner, then run [inference](#single-image-inference). No training data or additional detector repositories are needed for this example.
 
 The head predicts a velocity from decoder features and the frozen probability map at time zero. Each output has the detector's spatial resolution.
 
@@ -44,7 +46,7 @@ git clone https://github.com/ZhengPeng7/BiRefNet-V2 third_party/BiRefNet-V2
 git -C third_party/BiRefNet-V2 checkout fe4a684e7fbc2b2740115b5139728d1e6d1364d2
 ```
 
-Use `--repo` to point to an existing checkout. Download the frozen detector weights following the upstream links and filenames in the [weights guide](weights/README.md). The loader checks the file's SHA-256 and loads the detector and refiner weights strictly. For ZoomNeXt-B2, put the upstream `pvtv2-b2-zoomnext.pth` and `ZoomNeXt-B2-CamoFlow.zip` from [Releases](https://github.com/KeyCOrigin/Camoflow/releases) in `weights/`.
+Use `--repo` to point to an existing checkout. Download the frozen detector weights following the upstream links and filenames in the [weights guide](weights/README.md). The loader checks the file's SHA-256 and loads the detector and refiner weights strictly. For ZoomNeXt-B2, put the upstream `pvtv2-b2-zoomnext.pth` in `weights/`. The refiner ZIP is already included.
 
 ```bash
 python scripts/verify_weights.py --detector zoomnext_b2
@@ -62,6 +64,12 @@ python -m camoflow infer --detector zoomnext_b2 \
 
 The archive contains `frozen`, `full`, and `controlled` continuous probability maps on the detector grid. Use the detector ID and matching checkpoint filenames for other models.
 
+### Spatial Support (SS)
+
+Add `--spatial-support` to the inference command above to save a fourth map, `spatial_support`. The three default maps stay unchanged. SS reuses the same checkpoint and forward pass.
+
+On the detector grid, let Δ = full − frozen. For positive Δ, SS scales the correction by the maximum frozen probability in a 7×7 window (stride 1). Negative corrections keep their original strength. Both use α = 0.9 before resizing. For example, if the local maximum is 0.2, a +0.1 correction adds 0.018, while a −0.1 correction subtracts 0.09.
+
 ## Official test evaluation
 
 Download the COD train/test datasets from the upstream [ZoomNeXt dataset instructions](https://github.com/lartpang/ZoomNeXt#datasets). The bundled CSV manifests list exact image/mask paths relative to `--data-root`. Place or symlink the dataset directories to the listed layout. Training and development use the fixed 3,232/808 split. Official testing excludes seven exact COD10K train/test overlaps, leaving 2,019 COD10K, 250 CAMO, 76 CHAMELEON, and 4,121 NC4K images.
@@ -74,6 +82,8 @@ python -m camoflow evaluate --detector zoomnext_b2 \
   --head weights/zoomnext_b2/dice.pth \
   --data-root . --output outputs/zoomnext_b2 --batch-size 4
 ```
+
+Add `--spatial-support` to evaluate each head with an extra `Spatial_Support` result. The cache command does not accept this flag.
 
 Evaluation writes per-image scores and equally weighted dataset means. Exp14 evaluation stores predictions as FP16 before scoring. It resizes each prediction to the GT size, applies per-image min-max normalization and uint8 conversion, then uses PySODMetrics 1.7.1 and the auxiliary metrics. The scoring resize uses the original Pillow/SciPy OpenCV compatibility implementation. The BiRefNet detector uses 1024² native OpenCV preprocessing and BF16 autocast, with FP16 probability and feature rounding before the refiner. Use batch size 1 for BiRefNet when reproducing detector cache extraction.
 

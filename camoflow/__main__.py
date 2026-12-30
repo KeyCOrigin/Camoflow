@@ -11,12 +11,21 @@ import torch
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset, default_collate
 
+from .spatial_support import spatial_support_blend
 from . import legacy_cv2
 from .detectors import CONFIGS, ROOT, Detector, Refiner
 
 MANIFESTS = ROOT / "manifests"
 DATASETS = {"COD10K": 2019, "CAMO": 250, "CHAMELEON": 76, "NC4K": 4121}
 MODES = ("Frozen", "Full", "Controlled")
+
+
+def prediction_maps(refiner, logits, feature, spatial_support=False):
+    p0, full, controlled = refiner(logits, feature)
+    maps = dict(zip(MODES, (p0, full, controlled)))
+    if spatial_support:
+        maps["Spatial_Support"] = spatial_support_blend(p0, full)
+    return maps
 
 
 def read_rows(path):
@@ -76,12 +85,13 @@ def evaluate(args, detector, refiners):
     for step, images in enumerate(loader):
         logits, feature = detector.extract(images)
         for name, refiner in refiners.items():
-            maps = [
-                prob[:, 0].cpu().half().numpy() for prob in refiner(logits, feature)
-            ]
+            maps = {
+                mode: prob[:, 0].cpu().half().numpy()
+                for mode, prob in prediction_maps(refiner, logits, feature, args.spatial_support).items()
+            }
             for local in range(len(logits)):
                 row = rows[step * args.batch_size + local]
-                for mode, predictions in zip(MODES, maps):
+                for mode, predictions in maps.items():
                     if mode == "Frozen" and name != next(iter(refiners)):
                         continue
                     method = mode if mode == "Frozen" else f"{name} {mode}"
@@ -268,7 +278,11 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--shard", type=int)
+    parser.add_argument("--spatial-support", action="store_true",
+                        help="include the 7×7 Spatial Support prediction in infer or evaluate")
     args = parser.parse_args()
+    if args.command == "cache" and args.spatial_support:
+        parser.error("--spatial-support applies to infer and evaluate")
     if args.command != "cache" and (not args.head or args.output is None):
         parser.error("infer and evaluate require --head and --output")
     if args.command == "infer" and (
@@ -293,11 +307,11 @@ def main():
         logits, feature = detector.extract(
             default_collate([detector.prepare(args.image)])
         )
-        outputs = next(iter(refiners.values()))(logits, feature)
+        outputs = prediction_maps(next(iter(refiners.values())), logits, feature, args.spatial_support)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(
             args.output,
-            **{mode.lower(): p[0, 0].cpu().numpy() for mode, p in zip(MODES, outputs)},
+            **{mode.lower(): p[0, 0].cpu().numpy() for mode, p in outputs.items()},
         )
 
 
